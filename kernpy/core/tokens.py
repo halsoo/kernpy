@@ -1860,8 +1860,17 @@ class NoteRestToken(ComplexToken):
         ]
 
         # Deterministic order
+        # For dotted notes: "Any number of augmentation dots may follow the duration integer."
+        # This ensures "8." stays as "8@." not ".@8" in eKern format
+        def sort_key(t):
+            # Check if this is a dot in a DURATION category
+            is_duration_dot = (t.category == TokenCategory.DURATION and t.encoding == ".")
+            # Sort order: (category, is_dot, encoding)
+            # is_dot=True (1) comes after is_dot=False (0), ensuring numbers come before dots
+            return (t.category.value, is_duration_dot, t.encoding)
+
         pitch_duration_tokens_sorted = sorted(
-            pitch_duration_tokens, key=lambda t: (t.category.value, t.encoding)
+            pitch_duration_tokens, key=sort_key
         )
         decoration_tokens_sorted = sorted(
             decoration_tokens, key=lambda t: (t.category.value, t.encoding)
